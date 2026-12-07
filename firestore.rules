@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['administracionfermil@gmail.com'];
+    }
+    function autorizado() {
+      return esAdmin() || (request.auth != null
+        && exists(/databases/$(database)/documents/config/usuarios)
+        && request.auth.token.email in
+           get(/databases/$(database)/documents/config/usuarios).data.emails);
+    }
+    match /config/{doc} {
+      allow read: if autorizado();
+      allow write: if esAdmin();
+    }
+    match /hab/{id} {
+      allow read, update: if autorizado();
+      allow create, delete: if esAdmin();
+    }
+    match /prod/{id} {
+      allow read, update: if autorizado();
+      allow create, delete: if esAdmin();
+    }
+    match /est/{id} {
+      allow read, create, update: if autorizado();
+      allow delete: if esAdmin();
+    }
+    match /dias/{id} {
+      allow read, create, update: if autorizado();
+      allow delete: if esAdmin();
+    }
+  }
+}
